@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reroute Acknowledgment Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<style>
+/* VOICE: calm product prototype, clear states, no decoration
+   IDEA: a dispatcher's board and a driver's phone on the same desk
+   PICTURE: the working board (left) and the phone (right) are the page
+   COLOUR and TYPE: oxford blue band, white panels, magenta = acknowledged; Red Hat Display + Text
+   LAYOUT: modest title band, two working panes, stack below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1f4b,#e8ecf6);--mute:light-dark(#56638a,#9aa6c4);--line:light-dark(#d9dfeb,#24325c);--soft:light-dark(#f4f6fb,#0b1532);--band:#0b1f4b;--mag:#e0115f;--blue:light-dark(#2457cf,#86a6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+.top{background:var(--band);color:#fff;padding:28px max(5vw,16px) 30px}
+.top h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.top p{margin:8px 0 0;max-width:68ch;color:#c9d3ee}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:#dfe6f8}
+.try li b{color:#fff}
+.note{font-size:13px;color:#9fb0dc;margin-top:10px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;padding:28px max(5vw,16px) 48px;max-width:1240px;margin:0 auto;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.bhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-bottom:14px}
+.bhead h2{font-size:22px}
+.mute{color:var(--mute)}.sm{font-size:13px}
+.kpis{display:flex;gap:12px;flex-wrap:wrap}
+.kpi{background:var(--soft);border-radius:10px;padding:8px 12px;display:flex;align-items:baseline;gap:8px;max-width:300px}
+.kpi b{font:700 24px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.act{text-align:right}
+tr.formrow td{background:var(--soft)}
+.btn{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--band);color:#fff;border-color:var(--band)}
+:root[data-theme=dark] .btn.primary{background:#2a4a9a;border-color:#2a4a9a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.primary{background:#2a4a9a;border-color:#2a4a9a}}
+.btn.ghost{background:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.chip{font:600 14px "Red Hat Text",sans-serif;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.chip.delivered{color:var(--blue);border-color:currentColor}.chip.delivered::before{background:var(--blue)}
+.chip.ack{background:var(--mag);border-color:var(--mag);color:#fff}.chip.ack::before{background:#fff}
+.form{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.form label{font-weight:600;font-size:14px}
+select{font:16px "Red Hat Text",sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.panel{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--soft)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.phead h3{font-size:18px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{padding:12px 0;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.tl .to{font-weight:600}
+.tl li.replaced .to{text-decoration:line-through;color:var(--mute)}
+.steps{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:4px;color:var(--mute)}
+.steps .ok{color:var(--mag);font-weight:600}
+.steps time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.side{position:sticky;top:16px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.seg{position:relative;font:600 14px "Red Hat Text",sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.seg.on{background:var(--band);color:#fff;border-color:var(--band)}
+.seg i{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--mag);border:2px solid var(--bg)}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:14px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--mag)}
+.phone{width:300px;max-width:100%;height:600px;margin:0 auto;border-radius:42px;background:#050b1c;padding:12px;box-shadow:0 18px 40px rgba(5,11,28,.25)}
+.scr{position:relative;height:100%;border-radius:32px;overflow:hidden;background:linear-gradient(160deg,#16306e,#0b1f4b 55%,#2a0f3a);color:#fff;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:12px 22px 0;font-size:13px;font-weight:600}
+.clock{text-align:center;font:700 52px "Red Hat Display",sans-serif;margin-top:14px;font-variant-numeric:tabular-nums}
+.who{text-align:center;font-size:13px;color:#c9d3ee}
+.card{margin:12px 14px 0;border-radius:18px;background:rgba(255,255,255,.14);padding:12px 14px;backdrop-filter:blur(8px)}
+.card small{display:block;font-size:12px;color:#c9d3ee}
+.notif{background:#fff;color:#0b1f4b;animation:drop .35s ease-out}
+.notif small{color:#56638a}
+.notif .open{all:unset;display:block;cursor:pointer;width:100%}
+.notif strong{display:block;font-size:15px}
+.notif .row{display:flex;gap:8px;margin-top:10px}
+.pbtn{flex:1;font:700 15px "Red Hat Text",sans-serif;min-height:44px;border-radius:12px;border:0;cursor:pointer;background:var(--mag);color:#fff}
+.pbtn.alt{background:#e7ebf5;color:#0b1f4b}
+.pbtn:disabled{opacity:.5;cursor:default}
+.off{margin:12px 14px 0;border-radius:12px;background:#3b1020;padding:10px 12px;font-size:13px}
+.det{flex:1;display:flex;flex-direction:column;background:#fff;color:#0b1f4b;margin-top:10px;border-radius:24px 24px 0 0;padding:16px 18px}
+.back{all:unset;cursor:pointer;font-weight:600;color:#2457cf;min-height:32px}
+.det h3{font-size:22px;margin:6px 0 14px}
+.lbl{font-size:12px;color:#56638a;font-weight:600}
+.from{text-decoration:line-through;color:#56638a;margin-bottom:10px}
+.dest{font:700 24px/1.15 "Red Hat Display",sans-serif;margin-bottom:6px}
+.upd{background:#fde7ef;color:#8a0b3b;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.done{color:#e0115f;font-weight:700}
+.grow{flex:1}
+.pop{position:absolute;inset:0;background:rgba(5,11,28,.55);display:grid;place-items:center;padding:24px}
+.pop div{background:#fff;color:#0b1f4b;border-radius:20px;padding:22px;text-align:center;animation:drop .25s ease-out}
+.pop b{display:block;font:700 22px "Red Hat Display",sans-serif;color:#e0115f}
+.toast{position:absolute;left:12px;right:12px;bottom:16px;background:#fff;color:#0b1f4b;border-radius:14px;padding:12px;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast span{flex:1}
+@keyframes drop{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.notif,.pop div{animation:none}}
+@media(max-width:600px){
+  thead{display:none}
+  tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  td{border:0;padding:2px 0}
+  td.act{grid-row:1/3;grid-column:2;align-self:center}
+  tr.formrow{display:block}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Reroute Acknowledgment</h1>
+  <p>Working prototype. Send a reroute from the dispatcher's board, confirm it on the driver's phone, and watch the status update on the board without a refresh.</p>
+  <ol class="try">
+    <li><b>1.</b> Click Reroute for Ana and send it</li>
+    <li><b>2.</b> Tap "Got it" on her phone</li>
+    <li><b>3.</b> Watch Pending → Delivered → Acknowledged</li>
+    <li><b>Also try:</b> two reroutes in a row, or switching a phone offline</li>
+  </ol>
+  <div class="note">Sample drivers and stops. Delivery and status updates are simulated, with about a 1-second delay.</div>
+</header>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+{
+const {useState} = React, h = React.createElement, F = React.Fragment;
+const STOPS = ['Harbor Depot','Northgate Mall','Elm St Clinic','Riverside Warehouse','Airport Cargo B','Westfield Plaza','Union Station','Oak Park Pharmacy'];
+const N = Date.now(), M = 60000;
+const pad = n => String(n).padStart(2,'0');
+const fmt = ms => { const d = new Date(ms); return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); };
+const dur = ms => { const s = Math.max(0, Math.round(ms/1000)); return s < 60 ? s+'s' : Math.floor(s/60)+'m '+(s%60)+'s'; };
+let seq = 10;
+
+const init = {
+  drivers: [
+    {id:'ana', name:'Ana Ruiz', unit:'Van 12', stop:'Northgate Mall', online:true},
+    {id:'ben', name:'Ben Okafor', unit:'Van 07', stop:'Harbor Depot', online:true},
+    {id:'chen', name:'Chen Li', unit:'Truck 3', stop:'Riverside Warehouse', online:true},
+    {id:'dana', name:'Dana Weiss', unit:'Van 15', stop:'Union Station', online:true}
+  ],
+  reroutes: [
+    {id:'r1', driver:'ben', from:'Harbor Depot', to:'Elm St Clinic', sentAt:N-38*M, deliveredAt:N-38*M+4000, tapAt:N-37*M-10000, ackAt:N-37*M-9000, status:'ack'},
+    {id:'r2', driver:'dana', from:'Union Station', to:'Westfield Plaza', sentAt:N-22*M, deliveredAt:N-22*M+3000, replacedAt:N-21*M, status:'replaced'},
+    {id:'r3', driver:'dana', from:'Union Station', to:'Oak Park Pharmacy', sentAt:N-21*M, deliveredAt:N-21*M+3000, tapAt:N-20*M-30000, ackAt:N-20*M-29000, status:'ack'}
+  ],
+  screens: {ana:{v:'home'}, ben:{v:'home'}, chen:{v:'home'}, dana:{v:'home'}},
+  taps: {}, queue: {}, toasts: {}, phone: 'ana', form: null, panel: null
+};
+
+/* ---------- state rules (pure) ---------- */
+const drv = (s,d) => s.drivers.find(x => x.id === d);
+const rr = (s,id) => s.reroutes.find(r => r.id === id);
+const mine = (s,d) => s.reroutes.filter(r => r.driver === d);
+const live = r => r.status === 'pending' || r.status === 'delivered';
+const latest = (s,d) => { const l = mine(s,d).filter(r => r.status !== 'replaced'); return l[l.length-1]; };
+const next = (s,d) => { const l = latest(s,d); return l ? l.to : drv(s,d).stop; };
+const navStop = (s,d) => { const a = mine(s,d).filter(r => r.status === 'ack'); return a.length ? a[a.length-1].to : drv(s,d).stop; };
+const setR = (s,id,o) => ({...s, reroutes: s.reroutes.map(r => r.id === id ? {...r, ...o} : r)});
+const scr = (s,d,v) => ({...s, screens: {...s.screens, [d]: v}});
+const toast = (s,d,m) => ({...s, toasts: {...s.toasts, [d]: m}});
+
+// FR5: a new reroute replaces any unacknowledged one for the same driver
+function send(s,d,to,id){
+  const now = Date.now(), from = next(s,d);
+  const reroutes = s.reroutes
+    .map(r => r.driver === d && live(r) ? {...r, status:'replaced', replacedAt:now} : r)
+    .concat({id, driver:d, from, to, sentAt:now, status:'pending'});
+  return {...s, reroutes, form:null, phone:d};
+}
+// FR1 + edge case: only delivered while the driver's phone is online
+function deliver(s,d){
+  if (!drv(s,d).online) return s;
+  const now = Date.now();
+  return {...s, reroutes: s.reroutes.map(r => r.driver === d && r.status === 'pending' ? {...r, status:'delivered', deliveredAt:now} : r)};
+}
+function reject(s,d){
+  const l = latest(s,d);
+  s = toast(s,d,'That change was replaced. Showing your latest route.');
+  return scr(s,d, l ? {v:'details', rid:l.id} : {v:'home'});
+}
+// FR2 + FR3: one tap, counted once; queued if offline
+function tap(s,rid){
+  const r = rr(s,rid), d = r.driver;
+  if (s.taps[rid] || r.status === 'ack') return s;
+  if (r.status === 'replaced') return reject(s,d);
+  const now = Date.now(), on = drv(s,d).online;
+  s = {...s, taps: {...s.taps, [rid]: now}};
+  if (!on) s = {...s, queue: {...s.queue, [d]: {rid}}};
+  return scr(s,d,{v:'confirmed', rid, offline:!on});
+}
+// FR4 + FR6: status changes only when the driver's tap reaches us; tap time is kept
+function ack(s,rid){
+  const r = rr(s,rid), d = r.driver, t = s.taps[rid];
+  if (!t || r.status === 'ack') return s;
+  if (!drv(s,d).online) return {...s, queue: {...s.queue, [d]: {rid}}};
+  const q = {...s.queue}; if (q[d] && q[d].rid === rid) delete q[d];
+  s = {...s, queue:q};
+  if (r.status === 'replaced') return reject(s,d);
+  return setR(s,rid,{status:'ack', tapAt:t, ackAt:Date.now()});
+}
+function flush(s,d){ s = deliver(s,d); const q = s.queue[d]; return q ? ack(s,q.rid) : s; }
+const toggle = (s,d) => ({...s, drivers: s.drivers.map(x => x.id === d ? {...x, online:!x.online} : x)});
+function closeConfirm(s,d,rid){ const c = s.screens[d]; return c.v === 'confirmed' && c.rid === rid ? scr(s,d,{v:'home'}) : s; }
+
+/* ---------- views ---------- */
+const statusLabel = r => r.status === 'ack' ? 'Acknowledged · '+fmt(r.tapAt) : r.status === 'delivered' ? 'Delivered' : 'Pending';
+
+function RerouteForm({d, cur, onSend, onCancel}){
+  const opts = STOPS.filter(x => x !== cur);
+  const [to, setTo] = useState(opts[0]);
+  return h('form', {className:'form', onSubmit:e => { e.preventDefault(); onSend(to); }},
+    h('label', {htmlFor:'to-'+d.id}, 'New stop for '+d.name),
+    h('select', {id:'to-'+d.id, value:to, onChange:e => setTo(e.target.value)}, opts.map(o => h('option', {key:o, value:o}, o))),
+    h('button', {className:'btn primary', type:'submit'}, 'Send reroute'),
+    h('button', {className:'btn ghost', type:'button', onClick:onCancel}, 'Cancel'));
+}
+
+function Timeline({s, d, close}){
+  const list = mine(s,d).slice().reverse();
+  return h('aside', {className:'panel', 'aria-label':'Reroute history'},
+    h('div', {className:'phead'}, h('h3', null, 'Reroutes · '+drv(s,d).name), h('button', {className:'btn ghost', onClick:close}, 'Close')),
+    list.length ? h('ol', {className:'tl'}, list.map(r => h('li', {key:r.id, className:r.status},
+      h('div', {className:'to'}, r.from+' → '+r.to),
+      h('div', {className:'steps'},
+        h('span', null, 'Sent ', h('time', null, fmt(r.sentAt))),
+        r.deliveredAt ? h('span', null, 'Delivered ', h('time', null, fmt(r.deliveredAt))) : null,
+        r.status === 'ack' ? h('span', {className:'ok'}, 'Acknowledged ', h('time', null, fmt(r.tapAt)), ' ('+dur(r.tapAt - r.sentAt)+' after sending)') : null,
+        r.status === 'replaced' ? h('span', null, 'Replaced by newer reroute · ', h('time', null, fmt(r.replacedAt))) : null,
+        live(r) ? h('span', null, 'Waiting for driver…') : null))))
+    : h('p', {className:'mute'}, 'No reroutes sent to this driver yet.'));
+}
+
+function Board({s, up, doSend}){
+  const acks = s.reroutes.filter(r => r.status === 'ack');
+  const fast = acks.filter(r => r.tapAt - r.sentAt <= 120000).length;
+  const wait = s.reroutes.filter(live).length;
+  const pct = acks.length ? Math.round(fast / acks.length * 100) : 0;
+  return h('section', {className:'board'},
+    h('div', {className:'bhead'},
+      h('div', null, h('h2', null, 'Live Dispatch Board'), h('div', {className:'mute sm'}, 'Coordinator view · 4 drivers on shift')),
+      h('div', {className:'kpis'},
+        h('div', {className:'kpi'}, h('b', null, pct+'%'), h('span', null, 'acknowledged within 2 min ('+fast+' of '+acks.length+') · target 80%')),
+        h('div', {className:'kpi'}, h('b', null, wait), h('span', null, 'waiting for driver')))),
+    h('table', null,
+      h('thead', null, h('tr', null, ['Driver','Next stop','Reroute status',''].map((x,i) => h('th', {key:i}, x)))),
+      h('tbody', null, s.drivers.map(d => {
+        const l = latest(s,d.id);
+        return h(F, {key:d.id},
+          h('tr', null,
+            h('td', null, h('strong', null, d.name), h('div', {className:'mute sm'}, d.unit + (d.online ? '' : ' · phone offline'))),
+            h('td', null, next(s,d.id)),
+            h('td', null, l
+              ? h('button', {className:'chip '+l.status, title:'Show reroute history', onClick:() => up(x => ({...x, panel:x.panel === d.id ? null : d.id}))}, statusLabel(l))
+              : h('span', {className:'mute sm'}, 'No reroutes')),
+            h('td', {className:'act'}, h('button', {className:'btn', onClick:() => up(x => ({...x, form:x.form === d.id ? null : d.id}))}, 'Reroute'))),
+          s.form === d.id ? h('tr', {className:'formrow'}, h('td', {colSpan:4},
+            h(RerouteForm, {d, cur:next(s,d.id), onSend:to => doSend(d.id,to), onCancel:() => up(x => ({...x, form:null}))}))) : null);
+      }))),
+    s.panel ? h(Timeline, {s, d:s.panel, close:() => up(x => ({...x, panel:null}))}) : null);
+}
+
+function Phone({s, up, doTap, doToggle}){
+  const d = s.phone, dr = drv(s,d), sc = s.screens[d], l = latest(s,d), msg = s.toasts[d];
+  const notif = l && l.status === 'delivered' && !s.taps[l.id];
+  const goto = v => up(x => scr(x,d,v));
+  let body;
+  if (sc.v === 'details'){
+    const r = rr(s,sc.rid);
+    const show = r.status === 'replaced' ? (l && l.status !== 'pending' ? l : null) : r;
+    const done = show && (show.status === 'ack' || s.taps[show.id]);
+    body = h('div', {className:'det'},
+      h('button', {className:'back', onClick:() => goto({v:'home'})}, '‹ Back'),
+      h('h3', null, 'Route change'),
+      r.status === 'replaced' ? h('div', {className:'upd'}, 'Updated: a newer change replaced this one.') : null,
+      show ? h(F, null,
+        h('div', {className:'lbl'}, 'Was'), h('div', {className:'from'}, show.from),
+        h('div', {className:'lbl'}, 'New stop'), h('div', {className:'dest'}, show.to),
+        h('div', {className:'lbl'}, 'Sent '+fmt(show.sentAt)+' by Dispatch'),
+        h('div', {className:'grow'}),
+        done ? h('p', {className:'done'}, 'Confirmed. Your dispatcher can see it.')
+             : h('button', {className:'pbtn', onClick:() => doTap(show.id)}, 'Got it'))
+      : h('p', null, 'Waiting for your newest route…'));
+  } else {
+    body = h(F, null,
+      h('div', {className:'clock'}, fmt(Date.now()).slice(0,5)),
+      h('div', {className:'who'}, dr.name+' · '+dr.unit),
+      !dr.online ? h('div', {className:'off'}, 'No connection. New route changes will arrive when you are back online.') : null,
+      notif ? h('div', {className:'card notif', role:'alert'},
+        h('button', {className:'open', onClick:() => goto({v:'details', rid:l.id})},
+          h('small', null, 'RouteLogic · now'), h('strong', null, 'Route changed'), 'New stop: '+l.to),
+        h('div', {className:'row'},
+          h('button', {className:'pbtn alt', onClick:() => goto({v:'details', rid:l.id})}, 'View'),
+          h('button', {className:'pbtn', onClick:() => doTap(l.id)}, 'Got it'))) : null,
+      h('div', {className:'card'}, h('small', null, 'Navigating to'), h('strong', null, navStop(s,d))));
+  }
+  return h('aside', {className:'side'},
+    h('div', {className:'pick', role:'group', 'aria-label':'Driver phone to view'}, s.drivers.map(x => {
+      const lx = latest(s,x.id), dot = lx && lx.status === 'delivered' && !s.taps[lx.id];
+      return h('button', {key:x.id, className:'seg'+(x.id === d ? ' on' : ''), 'aria-pressed':x.id === d, onClick:() => up(y => ({...y, phone:x.id}))},
+        x.name.split(' ')[0], dot ? h('i', {'aria-label':'new alert'}) : null);
+    })),
+    h('label', {className:'sw'}, h('input', {type:'checkbox', checked:!dr.online, onChange:() => doToggle(d)}), dr.name.split(' ')[0]+"'s phone is offline"),
+    h('div', {className:'phone'}, h('div', {className:'scr'},
+      h('div', {className:'sbar'}, h('span', null, 'RouteLogic Driver'), h('span', null, dr.online ? '5G' : 'Offline')),
+      body,
+      sc.v === 'confirmed' ? h('div', {className:'pop', role:'status'}, h('div', null,
+        h('b', null, 'Confirmed'),
+        sc.offline ? 'Saved. It will reach your dispatcher when you are back online.' : 'Your dispatcher can see it.')) : null,
+      msg ? h('div', {className:'toast', role:'status'}, h('span', null, msg), h('button', {className:'pbtn', style:{flex:'none', padding:'0 14px'}, onClick:() => up(x => toast(x,d,null))}, 'OK')) : null)));
+}
+
+function App(){
+  const [s, set] = useState(init);
+  const up = f => set(x => f(x));
+  const later = (ms, f) => setTimeout(() => up(f), ms);
+  const doSend = (d, to) => { const id = 'r'+(++seq); up(x => send(x,d,to,id)); later(1200, x => deliver(x,d)); };
+  const doTap = rid => { const d = rr(s,rid).driver; up(x => tap(x,rid)); later(900, x => ack(x,rid)); later(2000, x => closeConfirm(x,d,rid)); };
+  const doToggle = d => { up(x => toggle(x,d)); later(1200, x => flush(x,d)); };
+  return h('div', {className:'wrap'}, h(Board, {s, up, doSend}), h(Phone, {s, up, doTap, doToggle}));
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(h(App));
+}
+</script>
+</body>
+</html>
