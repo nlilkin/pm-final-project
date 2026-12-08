@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Route Logic, Product Management Foundations Final Project</title>
+<style>
+:root{
+  --bg:#07162C;--bg2:#0B1F3D;--fg:#ffffff;--muted:rgba(255,255,255,0.68);--faint:rgba(255,255,255,0.45);
+  --line:rgba(255,255,255,0.10);--card:rgba(255,255,255,0.04);--card2:rgba(255,255,255,0.07);--acc:#3b82f6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font-family:'Saans',-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif;line-height:1.55;overflow:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,color-mix(in srgb,var(--acc) 14%,transparent) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 90% 90%,rgba(168,139,250,0.08) 0%,transparent 60%);pointer-events:none;z-index:0}
+a{color:var(--acc)}
+h1,h2,h3{margin:0;letter-spacing:-0.015em}
+
+/* ---------- deck ---------- */
+.deck{position:fixed;inset:0;z-index:1}
+.slide{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:72px 72px 104px;opacity:0;visibility:hidden;transform:translateX(28px);transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s ease,visibility 0s}
+.slide.before{transform:translateX(-28px)}
+.inner{max-width:1200px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center}
+
+/* ---------- title slide ---------- */
+.hero{text-align:center;align-items:center}
+.badge{display:inline-block;font-size:11px;font-weight:900;letter-spacing:0.16em;text-transform:uppercase;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:7px 16px;margin-bottom:30px}
+.hero h1{font-size:clamp(56px,10vw,132px);font-weight:900;line-height:0.98;margin-bottom:26px;background:linear-gradient(135deg,#ffffff 0%,var(--acc) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:6px}
+.who{font-size:20px;color:var(--muted);margin:0 0 34px}
+.cta{display:inline-block;background:var(--acc);color:#07162C;text-decoration:none;padding:13px 28px;border-radius:999px;font-weight:800;font-size:15px;transition:transform .2s ease,box-shadow .2s ease}
+.cta:hover{transform:translateY(-1px);box-shadow:0 10px 30px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+
+/* ---------- section headings ---------- */
+.eyebrow{font-size:12px;font-weight:900;letter-spacing:0.18em;text-transform:uppercase;color:var(--col,var(--acc));margin-bottom:12px}
+.s-title{font-size:clamp(34px,4.6vw,58px);font-weight:850;line-height:1.05;margin-bottom:14px}
+.lede{color:var(--muted);font-size:18px;max-width:760px;margin:0 0 36px}
+
+/* ---------- overview slide ---------- */
+.index{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.index a{--col:var(--acc);display:block;text-decoration:none;color:var(--fg);background:var(--card);border:1px solid color-mix(in srgb,var(--col) 35%,transparent);border-radius:14px;padding:20px 22px;position:relative;overflow:hidden;transition:background .2s ease,transform .2s ease}
+.index a::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--col)}
+.index a:hover{background:var(--card2);transform:translateY(-2px)}
+.index .m-num{font-size:11px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:var(--col);margin-bottom:6px}
+.index .m-name{font-size:18px;font-weight:800;line-height:1.25}
+
+/* ---------- module slides ---------- */
+.m-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:22px;margin-bottom:26px;border-bottom:1px solid color-mix(in srgb,var(--col) 30%,transparent)}
+.m-head .s-title{margin:0}
+.m-tag{flex:none;font-size:11px;font-weight:900;letter-spacing:0.16em;text-transform:uppercase;color:var(--col);border:1px solid color-mix(in srgb,var(--col) 45%,transparent);background:color-mix(in srgb,var(--col) 10%,transparent);border-radius:999px;padding:6px 14px}
+.module .inner{justify-content:flex-start}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start}
+.block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px 10px;position:relative}
+.block::before{content:'';position:absolute;top:-1px;left:24px;right:24px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--col),transparent)}
+.block h4{font-size:12px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--col);margin:0 0 16px}
+.block.wide{grid-column:1/-1}
+.qa{margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.qa:last-child{border-bottom:0;padding-bottom:4px}
+.q{font-size:12.5px;font-weight:700;color:var(--faint);line-height:1.45;margin-bottom:6px}
+.a{font-size:15px;color:var(--fg)}
+.a p{margin:0 0 6px}
+.a p:last-child{margin-bottom:0}
+.a a{word-break:break-all;font-size:13.5px}
+.cols-2{columns:2 380px;column-gap:28px}
+.cols-2 .qa{break-inside:avoid}
+
+/* tables */
+.ptable{width:100%;border-collapse:collapse;font-size:14.5px}
+.ptable th{text-align:left;font-size:11px;font-weight:900;letter-spacing:0.12em;text-transform:uppercase;color:var(--faint);padding:0 14px 10px 0;border-bottom:1px solid var(--line)}
+.ptable td{padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ptable tr:last-child td{border-bottom:0}
+.ptable td:first-child{width:30%;font-weight:700;color:var(--muted)}
+.chip-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.chip{background:var(--card);border:1px solid color-mix(in srgb,var(--col) 35%,transparent);border-radius:12px;padding:10px 16px;font-size:14px}
+.chip span{display:block;font-size:10.5px;font-weight:900;letter-spacing:0.12em;text-transform:uppercase;color:var(--col);margin-bottom:2px}
+
+/* control vs variant */
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.versus .block{padding-bottom:20px}
+.v-label{font-size:12px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:var(--col);margin-bottom:10px}
+.versus p{margin:0;font-size:15px}
+
+/* channels */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{position:relative;padding:0 0 14px 40px;font-size:15px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;color:#07162C;background:var(--col)}
+.steps.raw li::before{content:none}
+.steps.raw li{padding-left:0}
+
+/* insights */
+.in-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.in-card{background:var(--card);border:1px solid color-mix(in srgb,var(--col) 40%,transparent);border-radius:16px;padding:26px 26px 22px;position:relative;overflow:hidden}
+.in-card::after{content:'';position:absolute;inset:0 0 auto 0;height:90px;background:linear-gradient(180deg,color-mix(in srgb,var(--col) 14%,transparent),transparent);pointer-events:none}
+.in-label{font-size:11px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:var(--col);margin-bottom:12px;position:relative}
+.in-card p{margin:0;font-size:15px;font-weight:500;line-height:1.6;position:relative}
+.foot{margin-top:40px;padding-top:22px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12.5px}
+
+/* ---------- chrome ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--acc),#a78bfa);z-index:5;transition:width .45s ease}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:16px;padding:18px 24px;background:linear-gradient(0deg,var(--bg) 40%,transparent)}
+.nav button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,0.06);color:var(--fg);font-size:18px;cursor:pointer;display:grid;place-items:center;transition:background .2s ease,opacity .2s ease}
+.nav button:hover:not(:disabled){background:rgba(255,255,255,0.14)}
+.nav button:disabled{opacity:.3;cursor:default}
+.dots{display:flex;gap:8px}
+.dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,0.25);transition:width .3s ease,background .3s ease}
+.dots button[aria-current="true"]{width:24px;background:var(--acc)}
+.count{font-size:12px;font-weight:700;color:var(--faint);min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+
+@media (max-width:900px){
+  .slide{padding:48px 22px 100px}
+  .index,.in-grid,.versus{grid-template-columns:1fr}
+  .m-head{flex-direction:column;align-items:flex-start}
+  .blocks{grid-template-columns:1fr}
+}
+@media print{
+  body{overflow:visible}
+  .deck{position:static}
+  .slide{position:relative;opacity:1;visibility:visible;transform:none;overflow:visible;min-height:100vh;page-break-after:always;break-after:page}
+  .nav,.progress{display:none}
+}
+@media (prefers-reduced-motion:reduce){.slide,.progress{transition:none}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<main class="deck" id="deck">
+
+<!-- 1 · Title -->
+<section class="slide hero" data-title="Route Logic">
+  <div class="inner hero">
+    <span class="badge">Product Management Foundations &middot; Final Project</span>
+    <h1>Route Logic</h1>
+    <p class="who">Nikolay Lilkin</p>
+    <a class="cta" href="https://github.com/nlilkin/pm-final-project" target="_blank" rel="noopener">View the repo &rarr;</a>
+  </div>
+</section>
+
+<!-- 2 · The product -->
+<section class="slide" data-title="From problem to launch">
+  <div class="inner">
+    <div class="eyebrow">The product</div>
+    <h2 class="s-title">From problem to launch</h2>
+    <p class="lede">One product carried through every stage of the product development life cycle, one deliverable per module.</p>
+    <nav class="index">
+      <a href="#3" data-go="2" style="--col:#34d399"><div class="m-num">1 &middot; Module 1</div><div class="m-name">Problem Hook &amp; Value Proposition</div></a>
+      <a href="#4" data-go="3" style="--col:#34d399"><div class="m-num">1 &middot; Module 3</div><div class="m-name">Data-Backed Hypothesis</div></a>
+      <a href="#5" data-go="4" style="--col:#22d3ee"><div class="m-num">2 &middot; Module 2</div><div class="m-name">Competitive Analysis &amp; Journey Map</div></a>
+      <a href="#6" data-go="5" style="--col:#60a5fa"><div class="m-num">3 &middot; Module 4</div><div class="m-name">Roadmap and Reroute prototype</div></a>
+      <a href="#7" data-go="6" style="--col:#3b82f6"><div class="m-num">4 &middot; Module 5</div><div class="m-name">Experimentation Plan</div></a>
+      <a href="#8" data-go="7" style="--col:#818cf8"><div class="m-num">5 &middot; Module 6</div><div class="m-name">GTM Launch Plan &amp; Success Dashboard</div></a>
+    </nav>
+  </div>
+</section>
+
+<!-- 3 · Module 1 -->
+<section class="slide module" style="--col:#34d399" data-title="Problem Hook &amp; Value Proposition">
+  <div class="inner">
+    <header class="m-head">
+      <div><div class="eyebrow">1 &middot; Module 1</div><h2 class="s-title">Problem Hook &amp; Value Proposition</h2></div>
+    </header>
+    <div class="blocks">
+      <div class="block wide">
+        <h4>Responses</h4>
+        <div class="cols-2">
+          <div class="qa"><div class="q">Chosen path, which scenario are you committing to? (StreamLine or RouteLogic, or your own):</div><div class="a">RouteLogic</div></div>
+          <div class="qa"><div class="q">Strategic crisis, based on the brief, if the company does nothing for 12 months, what happens to its market position?:</div><div class="a">If we do nothing, we risk losing our daily users, then our largest customer, and eventually our market position to a simpler competitor that could become the new standard for our domain.</div></div>
+          <div class="qa"><div class="q">Moment of misery, what is the user likely doing outside the product (Google, spreadsheets, a competitor) because your tool isn’t serving them?:</div><div class="a">I imageine the following scenario: A driver calls in stuck in traffic with six stops left. The dispatcher needs to reroute in seconds, but RouteLogic takes several screens and mandatory fields to make the change. So they log in to Google Sheets and update this route because it is faster to so in a separate application.</div></div>
+          <div class="qa"><div class="q">Problem hook, summarize the business risk and user pain into one urgent sentence.:</div><div class="a">Reroutes are unstable in our system, and coordinators can&#39;t see whether they landed. So dispatch teams run live operations on WhatsApp, losing 31 minutes per coordinator per day. That puts customers up for renewal at risk.</div></div>
+          <div class="qa"><div class="q">Value proposition, based on the proposed initiative (Spotlight or Velocity), what is the new value and why is it urgent to launch now?:</div><div class="a">For dispatch coordinators running live operations, RouteLogic will get a reroute to the driver in under 2 minutes and show that the driver confirmed it. Coordinators can then run the day from one system instead of WhatsApp.</div></div>
+        </div>
+      </div>
+      <div class="block wide">
+        <h4>Cold-read your own hook</h4>
+        <div class="cols-2">
+          <div class="qa"><div class="q">Is the business risk high enough to justify a new initiative, a high-stakes threat, or a minor inconvenience?:</div><div class="a">The core user base is affected. The problem affects roughly 95% of users who rely on RouteLogic daily.</div></div>
+          <div class="qa"><div class="q">Is the moment of misery a systemic problem or just an edge case?:</div><div class="a">The moment of misery is a systemic problem, not an edge case. It affects the roughly 95% of users who rely on RouteLogic daily. The cause is built into the product: years of adding specialized enterprise features have made the core workflow slower and more cluttered for everyone.</div></div>
+          <div class="qa"><div class="q">Does the value proposition actually remove the obstacle you identified, or is it a generic feature?:</div><div class="a">The value proposition directly removes the obstacle. The obstacle that is identified is that dispatchers can’t act fast enough during time-critical moments because enterprise UI/UX complexity clutters their everyday workflow.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Module 3 -->
+<section class="slide module" style="--col:#34d399" data-title="Data-Backed Hypothesis">
+  <div class="inner">
+    <header class="m-head">
+      <div><div class="eyebrow">1 &middot; Module 3</div><h2 class="s-title">Data-Backed Hypothesis</h2></div>
+    </header>
+    <div class="blocks">
+      <div class="block">
+        <h4>Pre-work · Hypothesis check</h4>
+        <div class="qa"><div class="q">Role , who you are solving for (from M2):</div><div class="a">Dispatch coordinators at enterprise and regional fleets that use RouteLogic. From the dispatcher dashboard they manage many drivers at once and handle reassignments and reroutes in real time as the day changes.</div></div>
+        <div class="qa"><div class="q">Goal , what this user is ultimately trying to achieve:</div><div class="a">Keep every delivery on track. They want to change a route and know right away that the driver has it, so they can run the whole day from one system they trust instead of chasing drivers by phone.</div></div>
+        <div class="qa"><div class="q">Friction / moment of misery , the specific pain blocking their goal:</div><div class="a">The moment right after a reroute. The dispatcher sends a change in RouteLogic but can&#39;t tell whether the driver received it. Because they can&#39;t confirm it worked, they stop trusting the system</div></div>
+        <div class="qa"><div class="q">Current workaround , the external tool or manual process they rely on (M2):</div><div class="a">WhatsApp groups, phone calls and text messages, all outside RouteLogic. After every reroute in the dashboard, the dispatcher posts the same change in WhatsApp or calls the driver, waits for the driver to confirm, and then tracks progress through WhatsApp updates instead of the dashboard.</div></div>
+        <div class="qa"><div class="q">Problem Hook , your one-sentence framing of the business crisis (M1):</div><div class="a">Reroutes are unstable in our system, and coordinators can&#39;t see whether they landed. So dispatch teams run live operations on WhatsApp, losing 31 minutes per coordinator per day. That puts customers up for renewal at risk.</div></div>
+        <div class="qa"><div class="q">Value Proposition , the outcome your initiative promised to deliver (M1):</div><div class="a">For dispatch coordinators running live operations, RouteLogic will get a reroute to the driver in under 2 minutes and show that the driver confirmed it. Coordinators can then run the day from one system instead of WhatsApp.</div></div>
+      </div>
+      <div class="block">
+        <h4>Read your data snapshots</h4>
+        <div class="qa"><div class="q">Does the low adoption confirm your persona is burdened by tools they don’t use? Note whether the low scheduling adoption (42%) for coordinators matches your M2 moment of misery.:</div><div class="a">No. The low adoption shows that coordinators skip some features, but none of them are part of my M2 moment of misery. That moment comes right after a reroute, when the coordinator can&#39;t tell whether the driver received it. Shift scheduling (42%) is a different job: advance planning of who works when, not live dispatch. The burden I found comes from a tool coordinators do use, the Live Dispatch Board (91%). It fails at that moment and pushes them to WhatsApp and phone calls.</div></div>
+        <div class="qa"><div class="q">Does the workflow data match the manual process or hack you documented in M2? Note whether the specific drop-offs or time gaps explain why your persona avoids the digital tool.:</div><div class="a">The closest match to my M2 process is &quot;Assign Routes via Optimizer.&quot; It&#39;s where the first real drop-off happens (94% → 71%), and it takes twice the benchmark time (8.2 vs. 4.0 min). That fits my finding that routing in RouteLogic is slow and unreliable. But the workflow data stops at assignment. It doesn&#39;t capture the reroute that follows.</div></div>
+        <div class="qa"><div class="q">Look at the CSAT heatmap. Which specific cell most directly maps to your persona’s friction? Note how the NPS trend justifies the urgency of your M1 Problem Hook.:</div><div class="a">The NPS trend shows why my M1 hook is urgent. Coordinator NPS has fallen 30 points, from +18 to −12, while time lost to workarounds rose to 31 min/day. 4 of 5 churned accounts now cite complexity, up from 1 of 8. My M2 discovery points to the reroute-confirmation gap as a big part of that complexity: coordinators stop trusting the dashboard and run the day on WhatsApp. If we don&#39;t close that gap, customers up for renewal could be next.</div></div>
+      </div>
+      <div class="block wide">
+        <h4>Step 3 · Craft your hypothesis</h4>
+        <div class="cols-2">
+          <div class="qa"><div class="q">Qualitative evidence (from M2) , quote the specific friction / moment of misery for your persona:</div><div class="a">Right after a reroute, coordinators can&#39;t see whether the driver received it, so they confirm by WhatsApp or phone.</div></div>
+          <div class="qa"><div class="q">Quantitative evidence (from M3) , name the metric or data point that confirms the pain; cite the number:</div><div class="a">Coordinators lose 31 min/day to manual workarounds, up from ~9 (3.4x). Coordinator NPS fell from +18 to −12, and 4 of 5 churned accounts cite complexity.</div></div>
+          <div class="qa"><div class="q">Persona , role, goal, and the friction you confirmed in the reconciliation steps:</div><div class="a">Dispatch coordinators at enterprise and regional fleets who reroute many drivers in real time.</div></div>
+          <div class="qa"><div class="q">Problem you are solving , one sentence describing the specific friction this initiative removes:</div><div class="a">Coordinators have no way to confirm in RouteLogic that a reroute reached the driver, which forces them into WhatsApp and phone calls.</div></div>
+          <div class="qa"><div class="q">Strategic outcome , what behaviour change do you expect, and how does it map to retention / revenue / churn?:</div><div class="a">Coordinators confirm reroutes in RouteLogic and stop double-handling them in WhatsApp. That rebuilds trust and NPS and lowers the churn risk.</div></div>
+          <div class="qa"><div class="q">Primary success metric (initiative signal) , the leading indicator that tells you the gap is closing:</div><div class="a">Share of reroutes acknowledged by the driver in RouteLogic within 2 minutes.</div></div>
+          <div class="qa"><div class="q">Guardrail metric (product signal) , the metric that must NOT drop; it protects your existing base:</div><div class="a">Coordinator CSAT for Core Dispatch must not drop below 4.1.</div></div>
+          <div class="qa"><div class="q">Decision window , how much time or data before you scale, pivot, or kill? minimum threshold to proceed?:</div><div class="a">An 8-week pilot with the largest customer. Scale if 80% of reroutes are acknowledged within 2 minutes and workaround time falls to 20 min/day.</div></div>
+          <div class="qa"><div class="q">Draft your full hypothesis sentence , one to three sentences; quote the metric, name the persona, name the outcome:</div><div class="a">Based on coordinators calling WhatsApp &quot;the real system,&quot; reroutes taking 8–15 minutes to arrive with no confirmation, and coordinators losing 31 min/day to workarounds, I believe that delivering reroutes in under 2 minutes and showing dispatch coordinators the driver&#39;s confirmation in RouteLogic will reduce WhatsApp workarounds. I&#39;ll measure this by 80% of reroutes acknowledged within 2 minutes and workaround time falling from 31 to 20 min/day. I will protect Core Dispatch CSAT (4.1) and make a go/no-go decision after an 8-week pilot.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Module 2 -->
+<section class="slide module" style="--col:#22d3ee" data-title="Competitive Analysis &amp; Journey Map">
+  <div class="inner">
+    <header class="m-head">
+      <div><div class="eyebrow">2 &middot; Module 2</div><h2 class="s-title">Competitive Analysis &amp; Journey Map</h2></div>
+    </header>
+    <div class="blocks">
+      <div class="block">
+        <h4>Responses</h4>
+        <div class="qa"><div class="q">Role, who are you solving for? (the specific user segment or profile):</div><div class="a">Dispatch coordinators at the enterprise platform and regional fleets that run RouteLogic. They manage many drivers at once from the dispatcher dashboard and handle reassignments and reroutes in real time as the day changes.</div></div>
+        <div class="qa"><div class="q">Goal, what is this user ultimately trying to achieve?:</div><div class="a">Keep every delivery on track by changing a route and knowing right away that the driver has it, so they can run the whole day from one system they trust instead of chasing drivers by phone.</div></div>
+        <div class="qa"><div class="q">Friction, the main barrier (moment of misery) stopping them from succeeding:</div><div class="a">The dispatcher reroutes a driver but can&#39;t see whether it worked, so they stop trusting the system and coordinate with drivers over WhatsApp instead</div></div>
+        <div class="qa"><div class="q">External tools, the outside platforms or tools the user is forced to use:</div><div class="a">The dispatcher uses WhatsApp groups, phone calls and text messages, all outside RouteLogic.</div></div>
+      </div>
+      <div class="block">
+        <div class="qa"><div class="q">The process, the 3 to 5 manual steps the user takes to get the job done:</div>
+          <div class="a">
+            <ul class="steps raw">
+              <li>1.The dispatcher reroutes the driver in the RouteLogic dashboard.</li>
+              <li>2. They post the same change in the WhatsApp group or call the driver, because the reroute takes 8–15 minutes to arrive and the driver gets no notification.</li>
+              <li>3. They wait for the driver to confirm by message or phone.</li>
+              <li>4. They track progress through WhatsApp updates, because the dashboard status runs 20–60 minutes behind.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="qa"><div class="q">Core frustration, the exact moment the process feels most “broken”:</div><div class="a">The moment right after the reroute, when the dashboard can&#39;t show whether the driver got it and the dispatcher has to pick up the phone.</div></div>
+        <div class="qa"><div class="q">The evidence, a specific quote or behavior from the research that proves this:</div><div class="a">One dispatch team calls its WhatsApp group &quot;the real system.&quot;(BUG-2044, BUG-2072, UXR-02, UXR-09).</div></div>
+        <div class="qa"><div class="q">Your journey map, a shareable link, or the map file you committed (e.g. journey-map.html):</div><div class="a"><a href="https://github.com/nlilkin/pm-final-project/blob/b7307b95138bb6f5a4161118113efb06cb6a69a4/02-discovery/dispatcher-future-state-journey.html" target="_blank" rel="noopener">https://github.com/nlilkin/pm-final-project/blob/b7307b95138bb6f5a4161118113efb06cb6a69a4/02-discovery/dispatcher-future-state-journey.html</a></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · Module 4 -->
+<section class="slide module" style="--col:#60a5fa" data-title="Roadmap and Reroute prototype">
+  <div class="inner">
+    <header class="m-head">
+      <div><div class="eyebrow">3 &middot; Module 4</div><h2 class="s-title">Roadmap and Reroute prototype</h2></div>
+    </header>
+    <div class="blocks">
+      <div class="block wide">
+        <h4>Your strategic anchors</h4>
+        <div class="cols-2">
+          <div class="qa"><div class="q">Persona (M2), who are you solving for?:</div><div class="a">Dispatch coordinators</div></div>
+          <div class="qa"><div class="q">Primary success metric (M3), your leading indicator:</div><div class="a">Share of reroutes acknowledged by the driver in RouteLogic within 2 minutes.</div></div>
+          <div class="qa"><div class="q">Moment of misery (M2), the specific friction blocking the goal:</div><div class="a">The dispatcher reroutes a driver but can&#39;t see whether it worked.</div></div>
+          <div class="qa"><div class="q">Guardrail metric (M3), what must not drop or break:</div><div class="a">Coordinator CSAT for Core Dispatch must not drop below 4.1.</div></div>
+        </div>
+      </div>
+      <div class="block">
+        <h4>Scan the backlog &amp; set a human baseline</h4>
+        <div class="qa"><div class="q">My instinctive “quick wins” before touching the AI (2 to 3 feature IDs + why):</div><div class="a">B6. Alerts would be quick wins since it would ensure that communication is working between the dispatcher and delivery person via the system. B5 would be useful as well since it would save a lot of time to know at which step the delivery person is.</div></div>
+      </div>
+      <div class="block">
+        <h4>Audit, override &amp; decide</h4>
+        <div class="qa"><div class="q">Where did you override the AI? (feature + old vs. new score + why):</div><div class="a">In my opinion, the AI didn&#39;t classify B5 and B6 correctly. It scored them lower than expected, but this may be because it didn&#39;t have the context from the interviews in which users start using WhatsApp for communication</div></div>
+        <div class="qa"><div class="q">Did the AI over-value a Sales/Eng request your M2 interviews don’t support?:</div><div class="a">Yes, it overvalued B4, the mobile-first coordinator dashboard. It&#39;s a nice feature, but it may not get much use, because many of the other features don&#39;t improve the current workflow or confirm that things are working as intended.</div></div>
+        <div class="qa"><div class="q">Did it underweight something your M3 cohort/funnel data strongly supports?:</div><div class="a">Yes, as mentioned in the first question, it didn&#39;t correctly value B5 and B6.</div></div>
+      </div>
+      <div class="block wide">
+        <h4>Generate your interactive roadmap</h4>
+        <div class="cols-2">
+          <div class="qa"><div class="q">My “Now” lane (this sprint), the 2 to 3 quick wins I’ll build first:</div><div class="a"><p>B6 · Driver Alert Notifications is in Now lane (Quick win).</p><p>B5 · Step Progress Indicator is in Next lane (Major project)</p></div></div>
+          <div class="qa"><div class="q">What I cut, and the “no” I’m protecting the scope from:</div><div class="a"><p>B1 · One-Click Compliance Checklist, Separate initiative</p><p>B2 · Smart Daily Report Auto-Fill, Helps with paperwork, not with reroutes.</p><p>B3 · Shift Handoff Wizard, Useful, but the status indicator covers the part that matters.</p><p>B4 · Mobile-First Coordinator Dashboard, Another feature which might not be adopted.</p></div></div>
+          <div class="qa"><div class="q">Roadmap link:</div><div class="a"><a href="https://github.com/nlilkin/pm-final-project/blob/2440a4b528f261ac48004ed6a98067e3b9b085e9/04-roadmap/routelogic-velocity-roadmap.html" target="_blank" rel="noopener">https://github.com/nlilkin/pm-final-project/blob/2440a4b528f261ac48004ed6a98067e3b9b085e9/04-roadmap/routelogic-velocity-roadmap.html</a></div></div>
+          <div class="qa"><div class="q">Prototype link:</div><div class="a"><a href="https://github.com/nlilkin/pm-final-project/blob/main/04-roadmap/reroute-acknowledgment-prototype.html" target="_blank" rel="noopener">https://github.com/nlilkin/pm-final-project/blob/main/04-roadmap/reroute-acknowledgment-prototype.html</a></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Module 5 -->
+<section class="slide module" style="--col:#3b82f6" data-title="Experimentation Plan">
+  <div class="inner">
+    <header class="m-head">
+      <div><div class="eyebrow">4 &middot; Module 5</div><h2 class="s-title">Experimentation Plan</h2></div>
+    </header>
+    <div class="blocks">
+      <div class="block wide">
+        <h4>Parameters</h4>
+        <table class="ptable">
+          <thead><tr><th>Parameter</th><th>Decision</th></tr></thead>
+          <tbody>
+            <tr><td>Feature under test</td><td>Driver Alert Notifications (push alert to the driver plus confirmation status on the Live Dispatch Board)</td></tr>
+            <tr><td>Persona</td><td>Dispatch coordinators</td></tr>
+            <tr><td>Expected outcome</td><td>Drivers see reroutes faster, and coordinators stop chasing them outside RouteLogic because they can see the confirmation in the app.</td></tr>
+            <tr><td>Primary success metric</td><td>Share of reroutes the driver opens in the driver app within 2 minutes of sending.</td></tr>
+            <tr><td>Baseline rate</td><td>Measured in the 1-week pre-period. Not assumed.</td></tr>
+            <tr><td>Guardrail metric</td><td>Coordinator CSAT for Core Dispatch</td></tr>
+            <tr><td>Guardrail boundary</td><td>Coordinator CSAT for Core Dispatch stays at or above 4.1, checked weekly. If it drops below, pause and investigate.</td></tr>
+            <tr><td>Second guardrail</td><td>Reroute execution rate stays within 2 points of control.</td></tr>
+            <tr><td>Minimum Detectable Effect</td><td>+20 percentage points absolute on the primary metric</td></tr>
+            <tr><td>Sample size per arm</td><td>45 coordinators per arm (all pilot coordinators). Analysis is per reroute, clustered by coordinator. Power is re-checked after the pre-period using the observed baseline and the spread between coordinators. If the test is underpowered, add pilot accounts before launch.</td></tr>
+            <tr><td>Traffic split</td><td>50/50</td></tr>
+            <tr><td>Test duration</td><td>1-week baseline, then a 4-week test. Weeks 3–4 are reported separately to rule out a novelty effect. One 2-week extension is allowed, only if the result is borderline.</td></tr>
+            <tr><td>Significance threshold</td><td>5%, two-sided</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="block wide" style="padding-bottom:22px">
+        <h4>Control vs. Variant</h4>
+        <div class="versus">
+          <div class="block" style="--col:#94a3b8"><div class="v-label">Control (A):</div><p>The coordinator sends a reroute from the Live Dispatch Board. The route updates silently in the driver app, with no alert to the driver and no confirmation for the coordinator.</p></div>
+          <div class="block"><div class="v-label">Variant (B):</div><p>Same reroute flow. The driver gets a push alert and taps to confirm, and the coordinator sees &quot;Confirmed&quot; on the Live Dispatch Board.</p></div>
+        </div>
+        <div class="qa" style="margin-top:18px;border:0"><div class="q">Held constant (isolation check):</div><div class="a">Same pilot accounts, randomised 50/50, stratified by account, shift and pre-period reroute volume. No driver serves coordinators in both arms. Balance is checked on pre-period data. The board and sending flow are identical; the only difference is the alert and the confirmation status.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Module 6 -->
+<section class="slide module" style="--col:#818cf8" data-title="GTM Launch Plan &amp; Success Dashboard">
+  <div class="inner">
+    <header class="m-head">
+      <div><div class="eyebrow">5 &middot; Module 6</div><h2 class="s-title">GTM Launch Plan &amp; Success Dashboard</h2></div>
+    </header>
+    <div class="blocks">
+      <div class="block wide">
+        <h4>GTM Launch Plan, RouteLogic (B2B)</h4>
+        <table class="ptable">
+          <thead><tr><th>Field</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Feature</td><td>Driver Alert Notifications</td></tr>
+            <tr><td>Goal</td><td>Awareness</td></tr>
+            <tr><td>Launch tier</td><td>M, Targeted</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="block">
+        <h4>Goal &amp; Audience</h4>
+        <div class="qa"><div class="q">Goal:</div><div class="a">Awareness, Coordinators run reroutes end-to-end in RouteLogic: the driver is alerted and confirms, and the coordinator sees it without phone or WhatsApp.</div></div>
+        <div class="qa"><div class="q">Target audience:</div><div class="a">Coordinators (primary), drivers (critical, since they must allow notifications), account admins (gatekeepers who turn it on)</div></div>
+      </div>
+      <div class="block">
+        <h4>Launch Tier</h4>
+        <div class="qa"><div class="q">M, Targeted</div><div class="a">Tier M is right because this targeted launch to existing drivers and dispatchers moves their daily communication off WhatsApp and into RouteLogic, which makes it harder to replace at renewal, while a silent release would leave old habits in place and the feature unused.</div></div>
+      </div>
+      <div class="block">
+        <h4>Channels</h4>
+        <ol class="steps">
+          <li><strong>Owned: Deliver the driver video inside the driver app.</strong></li>
+          <li><strong>Owned: A banner in the dispatcher console, shown once the account has turned the feature on, that walks dispatchers through sending their first alert.</strong></li>
+          <li><strong>Owned: Customer Success enablement calls with account admins, starting with the largest customer. Each call covers why to move off WhatsApp and turns the feature on for the account during the call.</strong></li>
+        </ol>
+      </div>
+      <div class="block">
+        <h4>Enablement &amp; Assets</h4>
+        <div class="qa"><div class="q">Product:</div><div class="a">In-app announcement and adoption tracking</div></div>
+        <div class="qa"><div class="q">Customer Success:</div><div class="a">A talk track for account admins and explaining why to move off WhatsApp and how to start.</div></div>
+        <div class="qa"><div class="q">Support:</div><div class="a">An FAQ covering what the feature does, who gets alerts, and how to turn notifications on or off.</div></div>
+        <div class="qa"><div class="q">Sales/Marketing:</div><div class="a">A short video explaining the feature.</div></div>
+      </div>
+      <div class="block wide">
+        <h4>Ownership, Budget &amp; Timeline</h4>
+        <div class="cols-2">
+          <div class="qa"><div class="q">Ownership &amp; budget:</div><div class="a">Product is accountable for the launch and owns the go/no-go and scale decisions. Product owns the feature, release notes, in-app announcement and adoption tracking. Engineering owns reroute delivery latency and must confirm alerts arrive within 2 minutes before launch. Sales/Marketing owns the video and the launch emails. Customer Success owns the admin enablement calls, starting with the largest customer. Support owns the FAQ and troubleshooting.</div></div>
+          <div class="qa"><div class="q">Timeline:</div><div class="a">in Phase 1 (Weeks -4 to -1), a beta with 3–5 accounts tests the feature and assets, sets baselines, and ends with a go/no-go decision. In Phase 2 (Week 1), everything goes live on Day 1, and drivers see the in-app video once their account has turned the feature on. In Phase 3 (Weeks 2–8), the team reviews results at Day 7 and Day 14, follows up with accounts that haven&#39;t turned it on, and reports at Week 8.</div></div>
+        </div>
+      </div>
+      <div class="block wide">
+        <h4>Success Metrics</h4>
+        <div class="cols-2">
+          <div class="qa"><div class="q">Metrics:</div><div class="a">80% of reroutes acknowledged by the driver in RouteLogic within 2 minutes, and coordinator contact by WhatsApp or phone after a reroute down 30% from the baseline week. 50% of accounts turn the feature on within 4 weeks.</div></div>
+          <div class="qa"><div class="q">Bad signal to watch for:</div><div class="a">If more than half of drivers who see the notification prompt in the first week deny it or later turn alerts off, act right away.</div></div>
+          <div class="qa"><div class="q">Likely post-launch decision:</div><div class="a">WhatsApp contact dropped 30% or more and at least 50% of drivers allow notifications.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Insights -->
+<section class="slide" data-title="Individual Insights">
+  <div class="inner">
+    <div class="eyebrow">Module 6</div>
+    <h2 class="s-title">Individual Insights</h2>
+    <p class="lede">Where the work was hardest, the moment my thinking changed, and what I learned.</p>
+    <div class="in-grid">
+      <div class="in-card" style="--col:#22d3ee"><div class="in-label">Friction points</div><p>For me, the hardest part is filtering out what matters most. There isn&#39;t a shortage of input in this course, such as customer feedback and usage data. The challenge, however, for me was separating signal from noise. AI can help, but only if I prompt it well. A vague prompt produces generic, confident-sounding output that I have to double-check or fix most of the time. Nowadays, data is easier to generate even more. That makes judgment more valuable, not less. Product people need the intuition to tell AI slop from something genuinely useful, and this intuition is developed with years.</p></div>
+      <div class="in-card" style="--col:#a78bfa"><div class="in-label">Aha moment</div><p>The hypothesis is the most important piece. You shouldn&#39;t be afraid to go back and change the requirements, the hypothesis itself, or how you measure success. A good hypothesis also depends heavily on context. For example, one feature from Module 4 looked very promising, but when I asked an LLM to prioritise my list, it lacked the judgment to weigh it correctly because it didn&#39;t have the full context from the interviews. The presentations also showed a funnel for filtering out as much noise as possible.</p></div>
+      <div class="in-card" style="--col:#fbbf24"><div class="in-label">Key learnings</div><p>You should always go back and check the problem hook and see if you are headed in the right direction. The discovery phase taught me to ask questions, no matter how afraid I am of the answers. It&#39;s easy for a product person to ask the wrong questions, and those won&#39;t lead to the outcome you want, so it&#39;s a skill that should never be rusty. I also learned that there are frameworks you can apply, such as AARRR. Another major takeaway was the use of A/B testing. I studied statistics at university, but I had never connected it to products or features. The experiment was valuable and helped me build more intuition about which metrics and attributes really matter. Last but not least, I never realised how important a launch is. You can build a great product, but if you don&#39;t present it well, it won&#39;t get the attention, excitement, or momentum it deserves. The Bard example opened my eyes to this. Another key insight was how closely all departments are interconnected during a launch.</p></div>
+    </div>
+    <footer class="foot">Nikolay Lilkin &middot; Product Management Foundations &middot; Final Project</footer>
+  </div>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="Slide navigation">
+  <button id="prev" aria-label="Previous slide">&larr;</button>
+  <div class="dots" id="dots"></div>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">&rarr;</button>
+</nav>
+
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var dots=document.getElementById('dots'),count=document.getElementById('count');
+  var prev=document.getElementById('prev'),next=document.getElementById('next'),bar=document.getElementById('progress');
+  var cur=-1;
+  slides.forEach(function(s,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label',(i+1)+': '+s.getAttribute('data-title'));
+    b.addEventListener('click',function(){go(i)});
+    dots.appendChild(b);
+  });
+  function go(n){
+    n=Math.max(0,Math.min(slides.length-1,n));
+    if(n===cur)return;
+    slides.forEach(function(s,i){
+      s.classList.toggle('active',i===n);
+      s.classList.toggle('before',i<n);
+      s.setAttribute('aria-hidden',i===n?'false':'true');
+    });
+    slides[n].scrollTop=0;
+    [].forEach.call(dots.children,function(d,i){d.setAttribute('aria-current',i===n?'true':'false')});
+    count.textContent=(n+1)+' / '+slides.length;
+    bar.style.width=((n+1)/slides.length*100)+'%';
+    prev.disabled=n===0;next.disabled=n===slides.length-1;
+    cur=n;
+    try{history.replaceState(null,'','#'+(n+1))}catch(e){}
+  }
+  prev.addEventListener('click',function(){go(cur-1)});
+  next.addEventListener('click',function(){go(cur+1)});
+  document.querySelectorAll('[data-go]').forEach(function(a){
+    a.addEventListener('click',function(e){e.preventDefault();go(+a.getAttribute('data-go'))});
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'){e.preventDefault();go(cur+1)}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(cur-1)}
+    else if(k==='Home'){e.preventDefault();go(0)}
+    else if(k==='End'){e.preventDefault();go(slides.length-1)}
+  });
+  var sx=null,sy=null;
+  document.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(sx===null)return;
+    var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(cur+(dx<0?1:-1));
+    sx=sy=null;
+  },{passive:true});
+  var h=parseInt((location.hash||'').slice(1),10);
+  go(isNaN(h)?0:h-1);
+})();
+</script>
+</body>
+</html>
